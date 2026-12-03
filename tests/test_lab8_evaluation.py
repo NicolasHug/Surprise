@@ -4,6 +4,8 @@ import math
 from pathlib import Path
 import sys
 
+import pytest
+
 ROOT_DIR = Path(__file__).resolve().parent.parent
 if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
@@ -12,6 +14,8 @@ from lab8.evaluate_recommenders import (
     compute_metrics,
     evaluate_models_on_dataset,
     format_markdown_report,
+    REPO_ROOT,
+    resolve_safe_output_dir,
     summarize_folds,
 )
 from surprise import Prediction
@@ -108,3 +112,19 @@ def test_summarize_folds_aggregates_multi_fold_metrics():
     )
     assert math.isclose(summary["total_fit_time_sec"], 3.00, abs_tol=1e-12)
     assert math.isclose(summary["total_test_time_sec"], 0.75, abs_tol=1e-12)
+
+
+def test_resolve_safe_output_dir_validates_repo_root():
+    """Output directory defaults inside repo root and rejects outside paths."""
+    resolved = resolve_safe_output_dir("lab8-reports")
+    assert resolved == (REPO_ROOT.resolve() / "lab8-reports")
+
+    with pytest.raises(ValueError, match="outside repository root"):
+        resolve_safe_output_dir("../outside-reports")
+
+    with pytest.raises(ValueError, match="outside repository root"):
+        resolve_safe_output_dir(str(REPO_ROOT.resolve().parent / "outside-reports"))
+
+    sibling_prefix = f"{REPO_ROOT.resolve()}-evil"
+    with pytest.raises(ValueError, match="outside repository root"):
+        resolve_safe_output_dir(sibling_prefix)
