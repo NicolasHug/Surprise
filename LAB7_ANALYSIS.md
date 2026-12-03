@@ -1,3 +1,8 @@
+ lab8-waleed
+Waleed younis
+https://github.com/Wali007-lab/Surprise/blob/lab7-waleed/lab7/Lab7\_analysis
+
+
 # Lab #7 — From Code to Operation: Investigation Record
 
 **Team:** Duo Minds  
@@ -76,3 +81,4 @@
 **LLM assistance (if used):** An LLM assisted with inspecting the fork's Git history and GitHub Actions logs, refactoring `lab7/predict_rating.py` into testable helpers, drafting `tests/test_lab7_prediction.py` and `.github/workflows/lab7.yml` updates, and updating `LAB7_ANALYSIS.md`. All file diffs, commit SHAs, dependency versions, prediction outputs (`4.28800760736211` and `4.3`), and test counts (`3 passed`, `15 passed`) were independently verified from Git and GitHub Actions Run `#8`/`#9` logs.
 
 **Submission reminder:** Each student submits `Lab7_YOUR_GITHUB_HANDLE.txt` to the Lab #7 MS Teams submit folder, containing their full name, fork URL, merged-commit URL and final analysis URL.
+semester-investigation
