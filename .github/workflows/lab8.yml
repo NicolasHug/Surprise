@@ -1,0 +1,55 @@
+name: Lab8 - AI Output Quality Evaluation
+
+on:
+  push:
+    branches:
+      - lab8-Basam
+
+permissions:
+  contents: read
+
+jobs:
+  evaluate:
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Check out fork commit
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Surprise from local fork and test dependency
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e .
+          python -m pip install pytest
+
+      - name: Verify commit SHA and installed Surprise path
+        run: |
+          git rev-parse HEAD
+          python -c "from pathlib import Path; import surprise, numpy, scipy, joblib; p = Path(surprise.__file__).resolve(); assert p.is_relative_to(Path.cwd()), f'Unexpected Surprise path: {p}'; print('Surprise:', surprise.__version__, p); print('NumPy:', numpy.__version__, 'SciPy:', scipy.__version__, 'Joblib:', joblib.__version__)"
+
+      - name: Run Lab 8 unit verification checks
+        run: |
+          python -m pytest -v tests/test_lab8_evaluation.py
+
+      - name: Evaluate SVD vs KNNBasic on MovieLens 100K (u1-u5)
+        run: |
+          python lab8/evaluate_recommenders.py --output-dir lab8-reports
+          test -s lab8-reports/evaluation_results.json
+          test -s lab8-reports/evaluation_report.md
+
+      - name: Upload Lab 8 evaluation report artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: lab8-evaluation-report
+          path: |
+            lab8-reports/evaluation_results.json
+            lab8-reports/evaluation_report.md
+          if-no-files-found: error
+          retention-days: 30
+
+
