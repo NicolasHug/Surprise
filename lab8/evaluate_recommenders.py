@@ -5,10 +5,8 @@ Uses Surprise's PredefinedKFold on the five official MovieLens 100K splits
 evaluated on identical train/test partitions without data leakage.
 """
 
-import argparse
 import json
 import math
-import os
 from pathlib import Path
 import platform
 import subprocess
@@ -25,6 +23,7 @@ from surprise.builtin_datasets import get_dataset_dir
 from surprise.model_selection import PredefinedKFold
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
+OUTPUT_DIR = REPO_ROOT / "lab8-reports"
 
 SVD_CONFIG = {
     "n_factors": 100,
@@ -291,42 +290,8 @@ def format_markdown_report(report):
     return "\n".join(lines) + "\n"
 
 
-def resolve_safe_output_dir(output_dir):
-    """Resolve output_dir and verify it stays inside the repository root."""
-    repo_root = os.path.realpath(REPO_ROOT)
-    raw_path = Path(output_dir)
-    candidate = (
-        os.path.realpath(raw_path)
-        if raw_path.is_absolute()
-        else os.path.realpath(os.path.join(repo_root, raw_path))
-    )
-    try:
-        common = os.path.commonpath([repo_root, candidate])
-    except ValueError as exc:
-        raise ValueError(
-            f"Invalid output directory outside repository root ({repo_root}): "
-            f"{output_dir}"
-        ) from exc
-    if common != repo_root:
-        raise ValueError(
-            f"Invalid output directory outside repository root ({repo_root}): "
-            f"{output_dir}"
-        )
-    return Path(candidate)
-
-
 def main():
     """Run MovieLens 100K 5-fold evaluation and export JSON and Markdown reports."""
-    parser = argparse.ArgumentParser(
-        description="Evaluate SVD vs KNNBasic on MovieLens 100K predefined folds."
-    )
-    parser.add_argument(
-        "--output-dir",
-        default="lab8-reports",
-        help="Directory for JSON and Markdown evaluation artifacts.",
-    )
-    args = parser.parse_args()
-
     fork_info = verify_fork_installation()
     if not fork_info["loaded_from_repo_checkout"]:
         raise RuntimeError(
@@ -356,7 +321,7 @@ def main():
         "results": results,
     }
 
-    out_dir = resolve_safe_output_dir(args.output_dir)
+    out_dir = OUTPUT_DIR
     out_dir.mkdir(parents=True, exist_ok=True)
     json_path = out_dir / "evaluation_results.json"
     md_path = out_dir / "evaluation_report.md"

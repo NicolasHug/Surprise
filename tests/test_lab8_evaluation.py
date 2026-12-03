@@ -1,21 +1,21 @@
 """Verification tests for Lab 8 evaluation metrics and fold consistency."""
 
+import json
 import math
 from pathlib import Path
 import sys
-
-import pytest
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
+import lab8.evaluate_recommenders as evaluate_recommenders
 from lab8.evaluate_recommenders import (
     compute_metrics,
     evaluate_models_on_dataset,
     format_markdown_report,
+    OUTPUT_DIR,
     REPO_ROOT,
-    resolve_safe_output_dir,
     summarize_folds,
 )
 from surprise import Prediction
@@ -114,17 +114,107 @@ def test_summarize_folds_aggregates_multi_fold_metrics():
     assert math.isclose(summary["total_test_time_sec"], 0.75, abs_tol=1e-12)
 
 
-def test_resolve_safe_output_dir_validates_repo_root():
-    """Output directory defaults inside repo root and rejects outside paths."""
-    resolved = resolve_safe_output_dir("lab8-reports")
-    assert resolved == (REPO_ROOT.resolve() / "lab8-reports")
+def test_fixed_output_dir_and_report_files(monkeypatch, tmp_path):
+    """Verify OUTPUT_DIR is fixed under REPO_ROOT and main writes both reports."""
+    assert OUTPUT_DIR == REPO_ROOT / "lab8-reports"
 
-    with pytest.raises(ValueError, match="outside repository root"):
-        resolve_safe_output_dir("../outside-reports")
+    target_dir = tmp_path / "lab8-reports"
+    sample_results = {
+        "folds": [
+            {
+                "fold": 1,
+                "train_ratings": 80,
+                "train_users": 10,
+                "train_items": 10,
+                "test_ratings": 20,
+            }
+        ],
+        "per_model_folds": {
+            "SVD": [
+                {
+                    "fold": 1,
+                    "n_predictions": 20,
+                    "rmse": 0.90,
+                    "mae": 0.70,
+                    "impossible_count": 0,
+                    "fit_time_sec": 0.1,
+                    "test_time_sec": 0.05,
+                }
+            ],
+            "KNNBasic": [
+                {
+                    "fold": 1,
+                    "n_predictions": 20,
+                    "rmse": 0.95,
+                    "mae": 0.75,
+                    "impossible_count": 1,
+                    "fit_time_sec": 0.05,
+                    "test_time_sec": 0.1,
+                }
+            ],
+        },
+        "summaries": {
+            "SVD": {
+                "n_folds": 1,
+                "total_test_ratings": 20,
+                "total_impossible_predictions": 0,
+                "rmse_mean": 0.90,
+                "rmse_std_ddof0": 0.0,
+                "rmse_std_ddof1": 0.0,
+                "mae_mean": 0.70,
+                "mae_std_ddof0": 0.0,
+                "mae_std_ddof1": 0.0,
+                "total_fit_time_sec": 0.1,
+                "total_test_time_sec": 0.05,
+            },
+            "KNNBasic": {
+                "n_folds": 1,
+                "total_test_ratings": 20,
+                "total_impossible_predictions": 1,
+                "rmse_mean": 0.95,
+                "rmse_std_ddof0": 0.0,
+                "rmse_std_ddof1": 0.0,
+                "mae_mean": 0.75,
+                "mae_std_ddof0": 0.0,
+                "mae_std_ddof1": 0.0,
+                "total_fit_time_sec": 0.05,
+                "total_test_time_sec": 0.1,
+            },
+        },
+    }
 
-    with pytest.raises(ValueError, match="outside repository root"):
-        resolve_safe_output_dir(str(REPO_ROOT.resolve().parent / "outside-reports"))
+    monkeypatch.setattr(evaluate_recommenders, "OUTPUT_DIR", target_dir)
+    monkeypatch.setattr(
+        evaluate_recommenders,
+        "verify_fork_installation",
+        lambda: {
+            "surprise_version": "1.1.5",
+            "surprise_file": "surprise/__init__.py",
+            "loaded_from_repo_checkout": True,
+        },
+    )
+    monkeypatch.setattr(evaluate_recommenders, "ensure_ml100k_folds", lambda: [])
+    monkeypatch.setattr(
+        evaluate_recommenders.Dataset,
+        "load_from_folds",
+        lambda *_args, **_kwargs: object(),
+    )
+    monkeypatch.setattr(
+        evaluate_recommenders,
+        "evaluate_models_on_dataset",
+        lambda *_args, **_kwargs: sample_results,
+    )
 
-    sibling_prefix = f"{REPO_ROOT.resolve()}-evil"
-    with pytest.raises(ValueError, match="outside repository root"):
-        resolve_safe_output_dir(sibling_prefix)
+    evaluate_recommenders.main()
+
+    json_path = target_dir / "evaluation_results.json"
+    md_path = target_dir / "evaluation_report.md"
+    assert json_path.is_file()
+    assert md_path.is_file()
+
+    written_json = json.loads(json_path.read_text(encoding="utf-8"))
+    assert written_json["dataset"] == "ml-100k"
+    assert written_json["results"] == sample_results
+
+    written_md = md_path.read_text(encoding="utf-8")
+    assert "SVD" in written_md and "KNNBasic" in written_md

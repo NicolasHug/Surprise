@@ -52,7 +52,7 @@ jobs:
 
       - name: Evaluate SVD vs KNNBasic on MovieLens 100K (u1-u5)
         run: |
-          python lab8/evaluate_recommenders.py --output-dir lab8-reports
+          python lab8/evaluate_recommenders.py
           test -s lab8-reports/evaluation_results.json
           test -s lab8-reports/evaluation_report.md
 
