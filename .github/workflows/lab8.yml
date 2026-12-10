@@ -65,5 +65,3 @@ jobs:
             lab8-reports/evaluation_report.md
           if-no-files-found: error
           retention-days: 30
-
-
