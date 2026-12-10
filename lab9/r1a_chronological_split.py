@@ -5,8 +5,6 @@ from surprise import SVD
 from surprise import NMF
 from surprise import accuracy
 
-# Download/load MovieLens first
-Dataset.load_builtin("ml-100k", prompt=False)
 
 # Read MovieLens ratings with timestamps
 ratings_file = "/home/runner/.surprise_data/ml-100k/ml-100k/u.data"
