@@ -23,7 +23,7 @@ jobs:
           python -m pip install .
           python -m pip install pandas
 
-            - name: Run Random Split
+      - name: Run Random Split
         run: |
           python lab9/r1a_split_study.py
 
