@@ -23,6 +23,10 @@ jobs:
           python -m pip install .
           python -m pip install pandas
 
-      - name: Run R1a study
+            - name: Run Random Split
         run: |
           python lab9/r1a_split_study.py
+
+      - name: Run Chronological Split
+        run: |
+          python lab9/r1a_chronological_split.py

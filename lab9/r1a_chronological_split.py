@@ -5,10 +5,11 @@ from surprise import SVD
 from surprise import NMF
 from surprise import accuracy
 
-# Load MovieLens 100K ratings with timestamps
-ratings_file = (
-    "/home/runner/.surprise_data/ml-100k/ml-100k/u.data"
-)
+# Download/load MovieLens first
+Dataset.load_builtin("ml-100k", prompt=False)
+
+# Read MovieLens ratings with timestamps
+ratings_file = "/home/runner/.surprise_data/ml-100k/ml-100k/u.data"
 
 df = pd.read_csv(
     ratings_file,
@@ -16,10 +17,11 @@ df = pd.read_csv(
     names=["uid", "iid", "rating", "timestamp"]
 )
 
-# Sort ratings by time
+# Chronological order
 df = df.sort_values("timestamp")
 
-# 80% oldest ratings for training
+# Oldest 80% → train
+# Newest 20% → test
 split_index = int(len(df) * 0.8)
 
 train_df = df.iloc[:split_index]
@@ -48,4 +50,15 @@ svd.fit(trainset)
 svd_predictions = svd.test(testset)
 
 print("SVD")
-accuracy.rmse(svd_
+accuracy.rmse(svd_predictions)
+accuracy.mae(svd_predictions)
+
+# NMF
+nmf = NMF(random_state=42)
+nmf.fit(trainset)
+
+nmf_predictions = nmf.test(testset)
+
+print("NMF")
+accuracy.rmse(nmf_predictions)
+accuracy.mae(nmf_predictions)
