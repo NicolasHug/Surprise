@@ -527,7 +527,7 @@ class RandomizedSearchCV(BaseSearchCV):
                 dict(zip(param_distributions, v))
                 for v in product(*param_distributions.values())
             ]
-            combos = np.random.choice(param_grid, n_iter, replace=False)
+            combos = rnd.choice(param_grid, n_iter, replace=False)
 
         else:
             combos = []

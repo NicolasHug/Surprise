@@ -274,6 +274,14 @@ def test_randomizedsearchcv_parameter_combinations_all_lists():
     assert len(rs.param_combinations) == 10
 
 
+def test_randomizedsearchcv_random_state_all_lists():
+    params = {"n_factors": [2, 4, 8, 16], "n_epochs": [5, 10, 15, 20]}
+    first = RandomizedSearchCV(SVD, params, random_state=42)
+    second = RandomizedSearchCV(SVD, params, random_state=42)
+
+    np.testing.assert_array_equal(first.param_combinations, second.param_combinations)
+
+
 def test_randomizedsearchcv_parameter_combinations_with_distribution():
     """Ensure the parameter_combinations attribute populates correctly by
     checking its length."""
