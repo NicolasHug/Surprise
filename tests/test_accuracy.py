@@ -76,6 +76,22 @@ def test_fcp():
         fcp([])
 
 
+def test_fcp_counts_pairs_across_users():
+    predictions = [
+        pred(1, 1, u0="u1"),
+        pred(2, 2, u0="u1"),
+        pred(1, 1, u0="u2"),
+        pred(2, 2, u0="u2"),
+        pred(1, 2, u0="u3"),
+        pred(2, 1, u0="u3"),
+    ]
+    assert fcp(predictions) == pytest.approx(2 / 3)
+
+    # A third rating for u3 adds two more discordant pairs.
+    predictions.append(pred(3, 0, u0="u3"))
+    assert fcp(predictions) == pytest.approx(2 / 5)
+
+
 def test_mse():
     """Tests for the MSE function."""
 

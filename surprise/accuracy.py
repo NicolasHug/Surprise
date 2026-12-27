@@ -129,6 +129,10 @@ def fcp(predictions, verbose=True):
     Feedback <https://www.ijcai.org/Proceedings/13/Papers/449.pdf>`_ by Koren
     and Sill, section 5.2.
 
+    Count pairs of items with different true ratings for the same user.
+    FCP is the fraction of these pairs that are ranked correctly, pooling
+    the counts across all users.
+
     Args:
         predictions (:obj:`list` of :obj:`Prediction\
             <surprise.prediction_algorithms.predictions.Prediction>`):
@@ -148,22 +152,17 @@ def fcp(predictions, verbose=True):
         raise ValueError("Prediction list is empty.")
 
     predictions_u = defaultdict(list)
-    nc_u = defaultdict(int)
-    nd_u = defaultdict(int)
-
     for u0, _, r0, est, _ in predictions:
         predictions_u[u0].append((r0, est))
 
-    for u0, preds in predictions_u.items():
+    nc = nd = 0
+    for preds in predictions_u.values():
         for r0i, esti in preds:
             for r0j, estj in preds:
                 if esti > estj and r0i > r0j:
-                    nc_u[u0] += 1
+                    nc += 1
                 if esti >= estj and r0i < r0j:
-                    nd_u[u0] += 1
-
-    nc = np.mean(list(nc_u.values())) if nc_u else 0
-    nd = np.mean(list(nd_u.values())) if nd_u else 0
+                    nd += 1
 
     try:
         fcp = nc / (nc + nd)
