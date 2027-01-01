@@ -265,6 +265,13 @@ class ShuffleSplit:
         if test_size is None:
             test_size = n_ratings - train_size
 
+        # A valid fraction can round to an empty partition on small datasets.
+        if train_size < 1 or test_size < 1:
+            raise ValueError(
+                "The trainset and testset must each contain at least one rating "
+                f"(train_size={train_size}, test_size={test_size})."
+            )
+
         if train_size + test_size > n_ratings:
             raise ValueError(
                 "The sum of train_size and test_size ({}) "
