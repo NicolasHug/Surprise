@@ -157,6 +157,17 @@ def test_ShuffleSplit(toy_data):
     assert testsets_a == testsets_b
 
 
+@pytest.mark.parametrize(
+    "test_size, train_size",
+    [(0.9, None), (None, 0.1), (1.2, None), (None, 1.2)],
+)
+def test_split_requires_nonempty_partitions(toy_data, test_size, train_size):
+    # With five ratings, rounding can leave no training examples or
+    # turn a negative complement into a valid Python slice.
+    with pytest.raises(ValueError, match="at least one rating"):
+        train_test_split(toy_data, test_size=test_size, train_size=train_size)
+
+
 def test_train_test_split(toy_data):
 
     # test test_size to int and train_size to None (complement)
